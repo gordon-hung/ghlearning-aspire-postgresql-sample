@@ -9,6 +9,7 @@ var postgres = builder.AddPostgres("postgresdb", username, password).WithPgAdmin
 var postgresdb = postgres.AddDatabase("NpgsqlConnection");
 
 builder.AddDotnetProject("aspire-postgresqlsample-restful", "../Aspire.PostgreSQLSample.RESTful/Aspire.PostgreSQLSample.RESTful.csproj")
-     .WithReference(postgresdb);
+	.WithReference(postgresdb)
+	.WaitFor(postgresdb);
 
 builder.Build().Run();
