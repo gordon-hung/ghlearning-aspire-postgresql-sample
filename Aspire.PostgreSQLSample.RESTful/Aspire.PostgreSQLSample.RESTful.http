@@ -1,6 +1,26 @@
-@Aspire.PostgreSQLSample.RESTful_HostAddress = http://localhost:5282
+@HostAddress = http://localhost:5282
 
-GET {{Aspire.PostgreSQLSample.RESTful_HostAddress}}/weatherforecast/
+### Generate a new user id
+GET {{HostAddress}}/api/users/new-id
 Accept: application/json
 
-###
+### Add a user
+POST {{HostAddress}}/api/users
+Content-Type: application/json
+
+{
+  "userName": "Sample_User",
+  "password": "P@ssw0rd1234"
+}
+
+### Get a user by username (seeded at startup)
+GET {{HostAddress}}/api/users/Gordon_Hung/username
+Accept: application/json
+
+### Get a user by id
+GET {{HostAddress}}/api/users/{id}/id
+Accept: application/json
+
+### Host information
+GET {{HostAddress}}/info
+Accept: application/json

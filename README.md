@@ -1,36 +1,59 @@
-# aspire-postgresql-sample
-ASP.NET Core 8.0 Aspire PostgreSQL
+# ghlearning-aspire-postgresql-sample
 
-In this article, you learn how to use the .NET Aspire PostgreSQL Entity Framework Core integration. The Aspire.Npgsql.EntityFrameworkCore.PostgreSQL library is used to register a DbContext service for connecting to a PostgreSQL database. It also enables corresponding health checks, logging and telemetry.
+[![.NET](https://github.com/gordon-hung/ghlearning-aspire-postgresql-sample/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/ghlearning-aspire-postgresql-sample/actions/workflows/dotnet.yml) [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gordon-hung/ghlearning-aspire-postgresql-sample) [![codecov](https://codecov.io/gh/gordon-hung/ghlearning-aspire-postgresql-sample/graph/badge.svg)](https://codecov.io/gh/gordon-hung/ghlearning-aspire-postgresql-sample)
 
-PostgreSQL is a powerful, open source, object-relational database system. The .NET Aspire PostgreSQL Entity Framework integration streamlines essential database context and connection configurations for you by handling the following concerns:
+**English** | [繁體中文](README.zh-TW.md)
 
-* Registers EntityFrameworkCore in the DI container for connecting to PostgreSQL database.
-* Automatically configures the following:
-  * Connection pooling to efficiently managed HTTP requests and database connections"  
-  * Automatic retries to increase app resiliency  
-  * Health checks, logging and telemetry to improve app monitoring and diagnostics  
+A .NET Aspire sample that stores users in **PostgreSQL** through the Aspire PostgreSQL Entity Framework Core integration (`Aspire.Npgsql.EntityFrameworkCore.PostgreSQL`). The integration registers the `DbContext` with connection pooling, automatic retries, health checks, logging and telemetry. The Aspire app host starts PostgreSQL (with pgAdmin); the Web API applies the EF Core migrations and seeds a user at startup.
 
-## Get started
-To get started with the .NET Aspire PostgreSQL Entity Framework Core integration, install the Aspire.Npgsql.EntityFrameworkCore.PostgreSQL NuGet package in the client-consuming project, i.e., the project for the application that uses the PostgreSQL Entity Framework Core client.
-```sh
-dotnet add package Aspire.Npgsql.EntityFrameworkCore.PostgreSQL
+## Tech stack
+
+- .NET 11 / ASP.NET Core Web API
+- Aspire 17 (`Aspire.Hosting.PostgreSQL`, `Aspire.Npgsql.EntityFrameworkCore.PostgreSQL`)
+- Entity Framework Core 11 with Npgsql and `EFCore.NamingConventions` (snake_case)
+- MediatR 12.5.0 (the last Apache-2.0 release; MediatR 13+ requires a commercial licence)
+- BCrypt.Net-Next for password hashing
+- xUnit, NSubstitute and the EF Core InMemory provider
+
+## Project structure
+
+| Project | Responsibility |
+|---|---|
+| `Aspire.PostgreSQLSample.AppHost` | Aspire app host. Adds the `postgresdb` server (with pgAdmin) and the `NpgsqlConnection` database, then the RESTful project with `AddDotnetProject`. The `username` and `password` parameters come from `appsettings.json` (local development values). |
+| `Aspire.PostgreSQLSample.ServiceDefaults` | Shared Aspire defaults: OpenTelemetry, health checks, service discovery and resilience. |
+| `Aspire.PostgreSQLSample.MigrationEntry` | `PostgresContext`, the `dbo.users` entity configuration and the EF Core migrations. |
+| `Aspire.PostgreSQLSample.RESTful` | Web API. Applies migrations, seeds `Gordon_Hung` and serves `UsersController` through MediatR. |
+| `Aspire.PostgreSQLSample.Core` | Application layer: MediatR handlers and the repository, hasher and id generator abstractions. |
+| `Aspire.PostgreSQLSample.Repositories` | EF Core `UserRepository`, BCrypt `PasswordHasher` and base-36 `UserIdGenerator`. |
+| `*.UnitTest` | Unit tests for Core, Repositories (EF Core InMemory, plus a check that the migrations match the runtime model) and the RESTful controllers. No PostgreSQL server is needed. |
+
+## API
+
+| Route | Description |
+|---|---|
+| `GET /api/users/new-id` | Generate a new user id. |
+| `POST /api/users` | Add a user (`userName`, `password`); the username is stored in lowercase. |
+| `GET /api/users/{id}/id` | Get a user by id. |
+| `GET /api/users/{username}/username` | Get a user by username. |
+| `GET /info` | Host information. |
+
+## Getting started
+
+Prerequisites: [.NET 11 SDK](https://dotnet.microsoft.com/download) and a container runtime such as Docker Desktop.
+
+```bash
+dotnet restore
+dotnet build
+dotnet test
+dotnet run --project Aspire.PostgreSQLSample.AppHost
 ```
 
-## App host usage
-To model the PostgreSQL server resource in the app host, install the Aspire.Hosting.PostgreSQL NuGet package in the app host project.
-```sh
-dotnet add package Aspire.Hosting.PostgreSQL
+To add a migration (requires the `dotnet-ef` tool; the design-time factory reads `ConnectionStrings:NpgsqlConnection` from `Aspire.PostgreSQLSample.MigrationEntry/appsettings.json`):
+
+```bash
+dotnet ef migrations add <Name> --project Aspire.PostgreSQLSample.MigrationEntry
 ```
 
-## Migrations Overview
+## For AI agents
 
-Create your first migration
-```sh
-dotnet ef migrations add InitialCreate
-```
-
-Create your database and schema
-```sh
-dotnet ef database update
-```
+See [AGENTS.md](AGENTS.md) for repository conventions and commands.
